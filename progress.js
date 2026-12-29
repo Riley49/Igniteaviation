@@ -80,7 +80,6 @@ const endpoint = "https://human-slot-default-rtdb.firebaseio.com/igniteAviationP
 const statusLine = byId("sync");
 let items = [], editing, removed, etag, revision = 0;
 let writing = false, reading = false, generation = 0;
-const message = "Shared list · Anyone can edit. Changes are public.";
 
 function controls() {
   byId("addItem").querySelector("button").disabled = writing || !etag;
@@ -110,7 +109,7 @@ async function refresh() {
       render();
       showCopies();
     }
-    statusLine.textContent = message;
+    statusLine.textContent = "";
   } catch {
     if (version === generation) statusLine.textContent = "Cannot refresh. Check your connection. Retrying…";
   } finally {
