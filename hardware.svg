@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 220" fill="none">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" stroke="#a1cfee" stroke-opacity=".24"/>
+    </pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".35" stop-color="white"/></linearGradient>
+    <mask id="edge"><rect width="460" height="220" fill="url(#fade)"/></mask>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#446b8e"/><stop offset=".26" stop-color="#254569"/><stop offset=".7" stop-color="#152d49"/><stop offset="1" stop-color="#375475"/>
+    </linearGradient>
+    <path id="thread" d="M0-18C-11-15-12 13-3 18"/>
+    <g id="threads"><use href="#thread"/><use href="#thread" x="5"/><use href="#thread" x="10"/><use href="#thread" x="15"/></g>
+  </defs>
+  <rect width="460" height="220" fill="url(#grid)" mask="url(#edge)"/>
+  <g transform="translate(246 108) rotate(-22)" stroke="#b1defe" stroke-width="1.2" stroke-linejoin="round">
+    <path d="M-210 0H210M-145-52V55M167-56V55" stroke-dasharray="6 4" opacity=".55"/>
+    <path d="M-117-18H48Q65 0 48 18H-117Z" fill="url(#steel)"/>
+    <path d="M-124-10H-13M-122 12H-18" opacity=".6"/>
+    <use href="#threads" x="-7"/><use href="#threads" x="13"/><use href="#threads" x="33"/>
+    <ellipse cx="49" rx="8" ry="17" fill="#193454"/>
+    <path d="M-162-20L-143-40H-115L-96-20V20L-115 40H-143L-162 20Z" fill="url(#steel)"/>
+    <path d="M-143-40L-124-20V20L-143 40M-124-20H-96M-124 20H-96"/>
+    <path d="M-143-40L-124-20V20L-143 40L-162 20V-20Z" fill="#294b71"/>
+    <ellipse cx="-143" rx="14" ry="31"/>
+    <path d="M-150 0H-136M-143-10V10"/>
+    <g stroke="#ffa264" fill="#70391f">
+      <path d="M84-36H92A16 36 0 0 1 92 36H84A16 36 0 0 1 84-36Z"/>
+      <ellipse cx="92" rx="16" ry="36" fill="#c96930"/>
+      <ellipse cx="92" rx="9" ry="20" fill="#122b46"/>
+      <path d="M89-18C99-12 99 12 89 18"/>
+    </g>
+    <path d="M130-18L147-36H173L190-18V18L173 36H147L130 18Z" fill="url(#steel)"/>
+    <path d="M173-36L156-18V18L173 36M130-18H156M130 18H156"/>
+    <ellipse cx="173" rx="14" ry="30"/>
+    <ellipse cx="173" rx="9" ry="19" fill="#11243d"/>
+    <path d="M169-17Q183 0 169 17M166-13Q177 0 166 13"/>
+    <path d="M-101 32V58M52 27V58M-101 50H52M-96 46L-101 50L-96 54M47 46L52 50L47 54" stroke="#ff9a55"/>
+  </g>
+</svg>

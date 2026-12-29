@@ -254,55 +254,61 @@
       <a href="bags.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6H21V21H3Z M8 6V3H16V6 M3 11H21 M10 14H14"/></svg>Bags</a>
       <a href="Tools.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 6L16 11 13 8 18 3A7 7 0 0 0 9 12L3 18A2.2 2.2 0 0 0 6 21L12 15A7 7 0 0 0 21 6Z"/></svg>Tools</a>
       <a href="manuals.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg>Manuals</a>
+      <a href="progress.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5H5V22H19V5H15 M9 3H15V7H9Z M8 14L11 17 16 11"/></svg>Progress</a>
       <a href="admin.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z M8 12L11 15 16 9"/></svg>Admin</a>
     </nav>
     <button id="theme" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A10 10 0 0 1 10 3A9 9 0 1 0 21 14Z"/></svg><span>Dark mode</span></button>
   </header>
   <main class="wrap">
+
+
+
     <div class="heading">
-      <div>RV-12iS &nbsp; / &nbsp; Build workspace</div>
+      <div>RV-12iS &nbsp; / &nbsp; Workshop</div>
       <h1>Parts finder</h1>
+
+      <div class="bar">
+        <select id="mode" aria-label="Search mode">
+          <option value="keyword">Keyword</option>
+          <option value="part">Exact part number</option>
+        </select>
+
+        <input type="text" autocorrect="off" autocapitalize="off" spellcheck="false" autocomplete="off" id="q" aria-label="Search inventory" placeholder="Search by keyword…" />
+
+        <button id="go" class="primary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10 M16 16L22 22"/></svg>Search</button>
+      </div>
+
+      <div class="status" id="status" role="status"></div>
     </div>
+
+    <div id="results"></div>
+
+    <h2 class="overview">Inventory overview</h2>
     <section class="metrics">
       <div class="metric">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7 12 2 21 7 12 12Z M3 7V17L12 22 21 17V7 M12 12V22 M8 5L16 9"/></svg><div class="metric-label">Parts indexed</div>
         <div class="metric-value" id="metric-parts">—</div>
       </div>
-      <div class="metric">
+      <a class="metric" href="bags.html">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6H21V21H3Z M8 6V3H16V6 M3 11H21 M10 14H14"/></svg><div class="metric-label">Bags tracked</div>
         <div class="metric-value" id="metric-bags">—</div>
-      </div>
-      <div class="metric">
+      </a>
+      <a class="metric" href="bags.html?status=In+Stock">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12 M8 12L11 15 16 9"/></svg><div class="metric-label">Bags in stock</div>
         <div class="metric-value" id="metric-instock">—</div>
-      </div>
-      <div class="metric">
+      </a>
+      <a class="metric" href="bags.html?status=Missing">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3L22 20H2Z M12 9V13 M12 16V16.2"/></svg><div class="metric-label">Missing bags</div>
         <div class="metric-value" id="metric-missing">—</div>
-      </div>
+      </a>
     </section>
-
-    <section class="panel">
-      <h2>Search inventory</h2>
-
-      <div class="bar">
-        <select id="mode" aria-label="Search mode">
-          <option value="keyword">Keyword (contains)</option>
-          <option value="part">Part Number (exact)</option>
-        </select>
-
-        <input type="text" autocorrect="off" autocapitalize="off" spellcheck="false" autocomplete="off" id="q" aria-label="Search inventory" placeholder="Type part number or keyword…" />
-
-        <button id="go" class="primary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10 M16 16L22 22"/></svg>Search</button>
-      </div>
-
-      <div class="examples"><span>Try a keyword</span>
-        <button>Washer</button><button>Cotter pin</button><button>Rivet</button><button>AN3</button>
-      </div>
-      <div class="status" id="status" role="status"></div>
-    </section>
-
-    <div id="results"></div>
+    <h2 class="overview">Quick access</h2>
+    <div class="shortcuts">
+      <a href="progress.html"><span>Build progress</span>Update steps &amp; notes</a>
+      <a href="manuals.html"><span>Manuals</span>Read plans &amp; mark up PDFs</a>
+      <a href="Tools.html"><span>Tools</span>Check availability &amp; location</a>
+      <a href="bags.html"><span>Bags</span>Browse sections &amp; stock</a>
+    </div>
 
   </main>
 
@@ -490,13 +496,17 @@
   </div>
 </div>
   <script>
-    document.querySelectorAll(".examples button").forEach(button => {
-      button.onclick = () => {
-        document.getElementById("mode").value = "keyword";
-        document.getElementById("q").value = button.textContent;
-        document.getElementById("go").click();
-      };
-    });
+    const modeSelect = document.getElementById("mode");
+    function updatePrompt() {
+      document.getElementById("q").placeholder = modeSelect.value === "part"
+        ? "Enter a full part number…" : "Search by keyword…";
+    }
+    const requestedPart = new URLSearchParams(location.search).get("part");
+    if (requestedPart) {
+      document.getElementById("q").value = requestedPart;
+      document.getElementById("go").click();
+    }
+    modeSelect.addEventListener("change", updatePrompt);
   </script>
   <script src="sw-register.js"></script>
 </body>

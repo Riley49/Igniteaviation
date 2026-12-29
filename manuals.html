@@ -315,18 +315,20 @@
       <a href="bags.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6H21V21H3Z M8 6V3H16V6 M3 11H21 M10 14H14"/></svg>Bags</a>
       <a href="Tools.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 6L16 11 13 8 18 3A7 7 0 0 0 9 12L3 18A2.2 2.2 0 0 0 6 21L12 15A7 7 0 0 0 21 6Z"/></svg>Tools</a>
       <a href="manuals.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg>Manuals</a>
+      <a href="progress.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5H5V22H19V5H15 M9 3H15V7H9Z M8 14L11 17 16 11"/></svg>Progress</a>
       <a href="admin.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z M8 12L11 15 16 9"/></svg>Admin</a>
     </nav>
     <button id="theme" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A10 10 0 0 1 10 3A9 9 0 1 0 21 14Z"/></svg><span>Dark mode</span></button>
   </header>
   <main class="wrap">
     <div class="heading">
-      <div>RV-12iS &nbsp; / &nbsp; Build workspace</div>
+      <div>RV-12iS &nbsp; / &nbsp; Workshop</div>
       <h1>Manuals & references</h1>
+      <div class="bar"><input type="search" id="librarySearch" aria-label="Search manuals" placeholder="Search by title, section or file name…"></div>
+      <div id="libraryCount" role="status"></div>
     </div>
-  <section class="hero">
-    Open a section to read a PDF or draw temporary pencil marks.
-  </section>
+
+
 
   <section class="accordion">
     <details>
@@ -767,6 +769,30 @@
 </main>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
+      const route = new URLSearchParams(location.search);
+      let jumpPage = Number(route.get("page"));
+      const library = document.getElementById("librarySearch");
+      const groups = [...document.querySelectorAll(".accordion details")];
+      let expanded;
+      library.addEventListener("input", () => {
+        const query = library.value.trim().toLowerCase();
+        if (query && !expanded) expanded = groups.map(group => group.open);
+        let count = 0;
+        groups.forEach((group, i) => {
+          const matchGroup = group.querySelector("summary").textContent.toLowerCase().includes(query);
+          let visible = 0;
+          group.querySelectorAll(".item").forEach(row => {
+            row.hidden = !matchGroup && !row.textContent.toLowerCase().includes(query);
+            if (!row.hidden) visible++;
+          });
+          count += visible;
+          group.hidden = visible === 0;
+          group.open = query ? true : expanded?.[i] ?? group.open;
+        });
+        if (!query) expanded = null;
+        document.getElementById("libraryCount").textContent = query
+          ? count + (count === 1 ? " result" : " results") : "";
+      });
       const manualModal = document.getElementById("manualModal");
       const manualViewer = document.getElementById("manualViewer");
       const manualClose = document.getElementById("manualClose");
@@ -945,6 +971,10 @@
             canvas.style.width = `${Math.ceil(viewport.width)}px`;
             canvas.style.height = `${Math.ceil(viewport.height)}px`;
             attachMarkup(canvas, pageNumber);
+            if (pageNumber === jumpPage) {
+              manualViewer.scrollTop = manualViewer.lastElementChild.offsetTop - manualViewer.firstElementChild.offsetTop;
+              jumpPage = 0;
+            }
 
             pdfRenderTask = page.render({
               canvasContext: context,
@@ -986,6 +1016,7 @@
         manualRenderToken += 1;
         releaseManualPdf();
         clearInk();
+        jumpPage = 0;
         currentManualUrl = "";
         manualViewer.innerHTML = "";
         manualModal.classList.add("hidden");
@@ -1020,6 +1051,17 @@
         if (btn) openPhotoModal(btn.dataset.photo);
       });
 
+      const section = route.get("section");
+      if (/^\d{2}$/.test(section)) {
+        const link = [...document.querySelectorAll(".manual-link")].find(a =>
+          a.getAttribute("href").startsWith("maunuals/" + section));
+        if (link) {
+          link.closest("details").open = true;
+          link.focus();
+          link.click();
+        }
+      } else jumpPage = 0;
+
       if (manualClose) manualClose.addEventListener("click", closeManualModal);
       if (manualZoomOut) manualZoomOut.addEventListener("click", () => setManualZoom(manualZoom - .25));
       if (manualZoomIn) manualZoomIn.addEventListener("click", () => setManualZoom(manualZoom + .25));
@@ -1027,9 +1069,10 @@
       if (photoBackdrop) photoBackdrop.addEventListener("click", closePhotoModal);
 
       document.addEventListener("keydown", (e) => {
+        if (document.getElementById("partsDialog").open) return;
         if (!manualModal.classList.contains("hidden") && e.key === "Tab") {
           const first = manualZoomOut;
-          const last = clear.disabled ? pencil : clear;
+          const last = document.getElementById("showParts");
           if (e.shiftKey && document.activeElement === first) {
             e.preventDefault(); last.focus();
           } else if (!e.shiftKey && document.activeElement === last) {
@@ -1066,6 +1109,7 @@
       <button id="pencil" aria-pressed="false">✎ Pencil</button>
       <button id="undoInk" disabled>Undo</button>
       <button id="clearInk" disabled>Clear</button>
+      <button id="showParts">Parts &amp; bags</button>
       <span id="markHint" role="status"></span>
     </div>
     <div id="manualViewer" class="manual-viewer" role="document" aria-label="Manual PDF pages"></div>
@@ -1077,6 +1121,16 @@
       <img id="photoModalImg" src="manuals/Torque.png" alt="Rivet and torque reference screenshot" />
     </div>
   </div>
+  <dialog id="partsDialog" aria-labelledby="partsHeading">
+    <form method="dialog"><h2 id="partsHeading">Parts &amp; bags</h2><button>Close</button></form>
+    <div class="part-pickers">
+      <select id="partsPage" aria-label="PDF page"></select>
+      <select id="partsStep" aria-label="Step"></select>
+    </div>
+    <p>Detected references only. Check the plans for quantities, variants and figure callouts. Bag status applies to the entire bag.</p>
+    <div id="partsList"></div>
+  </dialog>
+  <script src="parts.js"></script>
   <script src="sw-register.js"></script>
 </body>
 </html>
