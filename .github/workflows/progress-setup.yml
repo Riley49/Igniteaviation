@@ -16,9 +16,9 @@ jobs:
         with:
           credentials_json: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
           project_id: human-slot
-      - name: Create only a new Firebase Realtime Database for progress
+      - name: Add the isolated Ignite Aviation progress path
         shell: bash
         run: |
           set -eu
-          python -m pip install --quiet google-auth requests
+          python -m pip install --quiet google-auth requests json5
           python apps-scrip/setup_progress.py
