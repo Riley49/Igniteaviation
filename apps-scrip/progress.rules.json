@@ -1,0 +1,26 @@
+{
+  "rules": {
+    "progress": {
+      ".read": true,
+      ".write": "newData.exists() && newData.hasChildren(['revision', 'items']) && ((!data.exists() && newData.child('revision').val() == 1) || newData.child('revision').val() == data.child('revision').val() + 1)",
+      "revision": { ".validate": "newData.isNumber()" },
+      "items": {
+        ".validate": "newData.hasChild('empty')",
+        "empty": { ".validate": "newData.val() == true" },
+        "$id": {
+          ".validate": "$id.matches(/^[0-9]{1,2}$/) && newData.hasChildren(['component','status'])",
+          "id": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{2}$/)" },
+          "component": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 140" },
+          "section": { ".validate": "newData.isString() && newData.val().length <= 32" },
+          "page": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" },
+          "pages": { ".validate": "newData.isString() && newData.val().length <= 180" },
+          "materials": { ".validate": "newData.isString() && newData.val().length <= 400" },
+          "notes": { ".validate": "newData.isString() && newData.val().length <= 4000" },
+          "status": { ".validate": "newData.val() == 'Pending Start' || newData.val() == 'Ready to Start' || newData.val() == 'In Progress' || newData.val() == 'Completed'" },
+          "$other": { ".validate": false }
+        }
+      },
+      "$other": { ".validate": false }
+    }
+  }
+}

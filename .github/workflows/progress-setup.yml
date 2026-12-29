@@ -1,0 +1,24 @@
+name: Initialize shared progress
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/progress-setup.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  initialize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
+          project_id: human-slot
+      - name: Create only a new Firebase Realtime Database for progress
+        shell: bash
+        run: |
+          set -eu
+          python -m pip install --quiet google-auth requests
+          python apps-scrip/setup_progress.py
