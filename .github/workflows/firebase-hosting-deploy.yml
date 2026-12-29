@@ -17,6 +17,49 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: One-time cleanup of old Ignite Hosting releases
+        env:
+          FIREBASE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          pip install -q google-auth requests
+          python - <<'PY'
+          import os, json, re
+          from google.oauth2.service_account import Credentials
+          from google.auth.transport.requests import AuthorizedSession
+          info = json.loads(os.environ.pop("FIREBASE_ACCOUNT"))
+          api = AuthorizedSession(Credentials.from_service_account_info(info, scopes=["https://www.googleapis.com/auth/cloud-platform"]))
+          root = "https://firebasehosting.googleapis.com/v1beta1/sites/human-slot-9353c/"
+          def read(resource, **params):
+              r = api.get(root + resource, params=params, timeout=30)
+              r.raise_for_status()
+              return r.json()
+          def pages(key):
+              token = None
+              while True:
+                  data = read(key, pageSize=100, pageToken=token)
+                  yield from data.get(key, [])
+                  token = data.get("nextPageToken")
+                  if not token: break
+          def version(release):
+              return release.get("version", {}).get("name", "").split("/")[-1]
+          def protected():
+              channels = list(pages("channels"))
+              live = [c for c in channels if c["name"].endswith("/live")]
+              if not live or not version(live[0]["release"]): raise RuntimeError("No live version identified")
+              return {version(c.get("release", {})) for c in channels}
+          keep = protected()
+          history = list(dict.fromkeys(version(r) for r in pages("releases") if version(r)))
+          keep.update(history[:3])
+          candidates = [v["name"].split("/")[-1] for v in pages("versions") if v.get("status") == "FINALIZED" and v["name"].split("/")[-1] in history[3:] and v["name"].split("/")[-1] not in keep]
+          print("Releases",len(history),"older finalized versions",len(candidates),flush=True)
+          for vid in candidates:
+              if vid in protected() or not re.fullmatch(r"[A-Za-z0-9_-]+",vid): continue
+              result = api.delete(root+"versions/"+vid,timeout=30)
+              if not result.ok: print(result.status_code,result.text[:250])
+              result.raise_for_status()
+              print("Removed old version",vid,flush=True)
+          PY
+
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
