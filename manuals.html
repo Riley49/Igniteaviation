@@ -25,44 +25,6 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
 
-    .topbar{
-      background:linear-gradient(180deg,var(--navy),var(--navy-2));
-      color:#fff;
-      min-height:72px;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      padding: env(safe-area-inset-top) 18px 10px;
-      position:sticky;
-      top:0;
-      z-index:10;
-      box-shadow:0 6px 18px rgba(0,0,0,.18);
-      gap:16px;
-      flex-wrap:wrap;
-    }
-    .brand{ display:flex; align-items:center; gap:12px; }
-    .rv-icon{
-      width:44px;height:44px;
-      display:grid;place-items:center;
-      border-radius:12px;
-      background:rgba(255,255,255,.10);
-      border:1px solid rgba(255,255,255,.18);
-    }
-    .brand-title{ font-weight:800; font-size:20px; line-height:1; }
-    .brand-sub{ font-size:12px; opacity:.85; margin-top:2px; }
-
-    .nav{ display:flex; gap:10px; flex-wrap:wrap; }
-    .nav-link{
-      color:#fff;
-      text-decoration:none;
-      font-weight:800;
-      padding:10px 14px;
-      border-radius:999px;
-      border:1px solid rgba(255,255,255,.14);
-      background:rgba(255,255,255,.06);
-    }
-    .nav-link:hover{ background:rgba(255,255,255,.12); }
-
     .wrap{ max-width:980px; margin:18px auto 48px; padding:0 16px; }
     h1{ margin:0; font-size:22px; }
 
@@ -338,32 +300,32 @@
 
     footer{ text-align:center; color:var(--muted); font-size:12px; margin-top:14px; }
   </style>
+  <link rel="stylesheet" href="workspace.css">
+  <script src="theme.js" defer></script>
 </head>
 
 <body>
-<header class="topbar">
-  <div class="brand">
-    <div class="rv-icon">
-      <img src="icon.PNG" alt="RV-12iS" style="width:34px;height:34px;object-fit:contain;">
+<header class="rail">
+    <a class="identity" href="index.html">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#ff822e" d="M1 34 16 6H24L9 34ZM14 34 29 6H37L22 34Z"/><path fill="white" d="M27 34 35 19H39L35 34Z"/></svg>
+      <span>Ignite <strong>Aviation</strong></span>
+    </a>
+    <nav aria-label="Workspace">
+      <a href="index.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7 12 2 21 7 12 12Z M3 7V17L12 22 21 17V7 M12 12V22 M8 5L16 9"/></svg>Parts</a>
+      <a href="bags.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6H21V21H3Z M8 6V3H16V6 M3 11H21 M10 14H14"/></svg>Bags</a>
+      <a href="Tools.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 6L16 11 13 8 18 3A7 7 0 0 0 9 12L3 18A2.2 2.2 0 0 0 6 21L12 15A7 7 0 0 0 21 6Z"/></svg>Tools</a>
+      <a href="manuals.html" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q17 3 12 6V21"/></svg>Manuals</a>
+      <a href="admin.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6Z M8 12L11 15 16 9"/></svg>Admin</a>
+    </nav>
+    <button id="theme" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A10 10 0 0 1 10 3A9 9 0 1 0 21 14Z"/></svg><span>Dark mode</span></button>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <div>RV-12iS &nbsp; / &nbsp; Build workspace</div>
+      <h1>Manuals & references</h1>
     </div>
-    <div>
-      <div class="brand-title">Ignite Aviation</div>
-      <div class="brand-sub">RV-12iS Tools</div>
-    </div>
-  </div>
-  <nav class="nav">
-    <a class="nav-link" href="index.html">Parts Finder</a>
-    <a class="nav-link" href="bags.html">Bags</a>
-    <a class="nav-link" href="tools.html">Tools</a>
-    <a class="nav-link" href="manuals.html">Manuals</a>
-    <a class="nav-link" href="admin.html">Admin</a>
-  </nav>
-</header>
-
-<main class="wrap">
   <section class="hero">
-    <h1>Manuals & References</h1>
-    <p class="muted">Tap a section to expand. PDFs open in a viewer here. Tap Close to return to your place in the list, or use New tab to open the original PDF.</p>
+    Open a section to read a PDF or draw temporary pencil marks.
   </section>
 
   <section class="accordion">
@@ -801,7 +763,7 @@
     </details>
   </section>
 
-  <footer>Ignite Aviation • Manuals hub</footer>
+
 </main>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
