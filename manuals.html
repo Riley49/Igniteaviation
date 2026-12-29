@@ -240,30 +240,29 @@
       text-align:center;
       box-shadow:0 8px 18px rgba(15,23,42,.10);
     }
-    .markup-bar, #noteEditor form{
+    .markup-bar{
       display:flex; gap:6px; align-items:center; flex-wrap:wrap;
     }
     .markup-bar{padding:6px 12px; background:#f1f5f9; color:var(--navy)}
-    .markup-bar button, #noteEditor button{
+    .markup-bar button{
       padding:8px 12px; border:1px solid #cbd5e1; border-radius:9px;
       background:white; color:var(--navy); font-weight:700; cursor:pointer;
     }
-    .markup-bar [aria-pressed="true"], #noteEditor button[type=submit]{
+    .markup-bar [aria-pressed="true"]{
       background:var(--navy); color:white;
     }
     #markHint{font-size:12px}
-    #noteEditor{width:min(380px,90vw); border:none; border-radius:14px; color:var(--navy)}
-    #noteEditor::backdrop{background:#0f172a88}
-    #noteText{width:100%; font-size:16px; padding:8px; margin:6px 0}
-    #noteDelete{margin-left:auto; color:#991b1b}
+    .markup-bar button:disabled{opacity:.5; cursor:default}
     .manual-page canvas{display:block; max-width:none}
-    .page-mark{
-      position:absolute; transform:translate(-50%,-50%); cursor:pointer;
-      border:2px solid white; border-radius:50%; padding:0; width:28px; height:28px;
-      background:#047857; color:white; font:bold 18px/1 sans-serif;
-      box-shadow:0 1px 5px #0006;
+    .manual-page svg{
+      position:absolute; inset:0; width:100%; height:100%;
+      pointer-events:none; user-select:none;
     }
-    .page-mark.note{background:#fde047; color:#422006}
+    .drawing .manual-page svg{pointer-events:auto; touch-action:none; cursor:crosshair}
+    .manual-page path{
+      fill:none; stroke:#c62032; stroke-width:2; stroke-linecap:round;
+      stroke-linejoin:round; vector-effect:non-scaling-stroke;
+    }
     .manual-page{
       position:relative;
       display:block;
@@ -830,100 +829,85 @@
       let currentManualUrl = "";
       let manualZoom = 1;
 
-      const editor = document.getElementById("noteEditor");
-      const noteText = document.getElementById("noteText");
-      const noteDelete = document.getElementById("noteDelete");
-      const hint = document.getElementById("markHint");
-      const tools = manualModal.querySelectorAll("[data-tool]");
-      let mode, editNote;
+      const pencil = document.getElementById("pencil");
+      const undo = document.getElementById("undoInk");
+      const clear = document.getElementById("clearInk");
+      const strokes = [];
+      const svgNS = "http://www.w3.org/2000/svg";
 
-      function selectTool(tool) {
-        mode = tool;
-        tools.forEach(button => button.setAttribute("aria-pressed", button.dataset.tool === mode));
-        hint.textContent = {
-          read: "Saved in this browser only. Tap a mark to edit or remove.",
-          note: "Tap a spot to add a note.",
-          check: "Tap to check off. Tap a check to undo."
-        }[mode];
+      function setDrawing(on) {
+        manualViewer.classList.toggle("drawing", on);
+        pencil.setAttribute("aria-pressed", String(on));
+        document.getElementById("markHint").textContent = on
+          ? "Draw on the page. Tap Pencil again to scroll."
+          : "Temporary ink clears when you close the manual.";
       }
-      tools.forEach(button => button.onclick = () => selectTool(button.dataset.tool));
-      document.getElementById("noteCancel").onclick = () => editor.close();
-      editor.onclose = () => { editNote = null; noteText.value = ""; };
-      noteDelete.onclick = () => {
-        if (confirm("Delete this note?") && editNote(null)) editor.close();
+      pencil.onclick = () => setDrawing(!manualViewer.classList.contains("drawing"));
+
+      function updateInkButtons() {
+        undo.disabled = clear.disabled = !strokes.length;
+      }
+      function clearInk() {
+        strokes.length = 0;
+        manualViewer.querySelectorAll("svg path").forEach(path => path.remove());
+        updateInkButtons();
+      }
+      undo.onclick = () => {
+        const stroke = strokes.pop();
+        manualViewer.querySelector('[data-page="' + stroke.pageNumber + '"] path:last-child')?.remove();
+        updateInkButtons();
       };
-      editor.querySelector("form").onsubmit = event => {
-        event.preventDefault();
-        const value = noteText.value.trim();
-        if (value && editNote(value)) editor.close();
+      clear.onclick = () => {
+        if (confirm("Clear all pencil marks in this manual?")) clearInk();
       };
 
       function attachMarkup(canvas, pageNumber) {
         const page = document.createElement("div");
         page.className = "manual-page";
-        page.append(canvas);
+        const layer = document.createElementNS(svgNS, "svg");
+        layer.dataset.page = pageNumber;
+        // Store coordinates in page space so zoom can rebuild the overlay.
+        layer.setAttribute("viewBox", "0 0 1000 1000");
+        layer.setAttribute("preserveAspectRatio", "none");
+        layer.setAttribute("aria-hidden", "true");
+        page.append(canvas, layer);
         manualViewer.append(page);
-        const key = "manualMarks:v1:" + currentManualUrl + ":" + pageNumber;
-        let marks;
-        try {
-          marks = JSON.parse(localStorage.getItem(key) || "[]");
-          if (!Array.isArray(marks)) throw new Error();
-        } catch {
-          hint.textContent = "Cannot load markup in this browser.";
-          return;
-        }
 
-        function save(next) {
-          try {
-            localStorage.setItem(key, JSON.stringify(next));
-          } catch {
-            alert("Markup could not be saved. Check browser storage.");
-            return false;
-          }
-          marks = next;
-          draw();
-          return true;
+        function paint(stroke) {
+          const path = document.createElementNS(svgNS, "path");
+          path.setAttribute("d", stroke.d);
+          layer.append(path);
+          return path;
         }
+        strokes.filter(stroke => stroke.pageNumber === pageNumber).forEach(paint);
 
-        function openNote(mark) {
-          noteText.value = mark.text || "";
-          noteDelete.hidden = !mark.text;
-          editNote = text => {
-            const next = marks.filter(item => item !== mark);
-            if (text) next.push({...mark, text});
-            if (!save(next)) return false;
-            selectTool("read");
-            return true;
-          };
-          editor.showModal();
+        let active;
+        function point(event) {
+          const rect = layer.getBoundingClientRect();
+          return ((event.clientX - rect.left) * 1000 / rect.width).toFixed(2) + " " +
+                 ((event.clientY - rect.top) * 1000 / rect.height).toFixed(2);
         }
-
-        function draw() {
-          page.querySelectorAll(".page-mark").forEach(button => button.remove());
-          marks.forEach(mark => {
-            const button = document.createElement("button");
-            button.className = mark.text ? "page-mark note" : "page-mark";
-            button.style.left = mark.x * 100 + "%";
-            button.style.top = mark.y * 100 + "%";
-            button.textContent = mark.text ? "✎" : "✓";
-            button.title = mark.text || "Remove check";
-            button.setAttribute("aria-label", "Page " + pageNumber + ", " + button.title);
-            button.onclick = () => mark.text ? openNote(mark) : save(marks.filter(item => item !== mark));
-            page.append(button);
-          });
-        }
-
-        canvas.onclick = event => {
-          if (mode === "read") return;
-          const rect = canvas.getBoundingClientRect();
-          const mark = {
-            x: (event.clientX - rect.left) / rect.width,
-            y: (event.clientY - rect.top) / rect.height
-          };
-          if (mode === "note") openNote(mark);
-          else save([...marks, mark]);
+        layer.onpointerdown = event => {
+          if (active || !event.isPrimary || event.button !== 0) return;
+          event.preventDefault();
+          layer.setPointerCapture(event.pointerId);
+          const start = point(event);
+          const stroke = {pageNumber, d: "M" + start + " L" + start};
+          strokes.push(stroke);
+          active = {id: event.pointerId, stroke, path: paint(stroke)};
+          updateInkButtons();
         };
-        draw();
+        layer.onpointermove = event => {
+          if (event.pointerId !== active?.id) return;
+          const samples = event.getCoalescedEvents?.();
+          for (const sample of samples?.length ? samples : [event]) {
+            active.stroke.d += " L" + point(sample);
+          }
+          active.path.setAttribute("d", active.stroke.d);
+        };
+        layer.onpointerup = layer.onpointercancel = layer.onlostpointercapture = event => {
+          if (event.pointerId === active?.id) active = null;
+        };
       }
 
       function releaseManualPdf() {
@@ -1020,7 +1004,8 @@
         previousOverflow = document.body.style.overflow;
         releaseManualPdf();
         currentManualUrl = url;
-        selectTool("read");
+        setDrawing(false);
+        clearInk();
         manualZoom = 1;
         updateManualZoomLabel();
         manualExternal.href = url;
@@ -1038,6 +1023,7 @@
         if (!manualModal || !manualViewer || manualModal.classList.contains("hidden")) return;
         manualRenderToken += 1;
         releaseManualPdf();
+        clearInk();
         currentManualUrl = "";
         manualViewer.innerHTML = "";
         manualModal.classList.add("hidden");
@@ -1079,12 +1065,9 @@
       if (photoBackdrop) photoBackdrop.addEventListener("click", closePhotoModal);
 
       document.addEventListener("keydown", (e) => {
-        if (editor.open) return;
         if (!manualModal.classList.contains("hidden") && e.key === "Tab") {
           const first = manualZoomOut;
-          const last = manualModal.querySelectorAll(".page-mark").item(
-            manualModal.querySelectorAll(".page-mark").length - 1
-          ) || tools[tools.length - 1];
+          const last = clear.disabled ? pencil : clear;
           if (e.shiftKey && document.activeElement === first) {
             e.preventDefault(); last.focus();
           } else if (!e.shiftKey && document.activeElement === last) {
@@ -1118,20 +1101,11 @@
       </div>
     </div>
     <div class="markup-bar" role="group" aria-label="Manual markup">
-      <button data-tool="read">Read</button>
-      <button data-tool="note">✎ Note</button>
-      <button data-tool="check">✓ Check</button>
+      <button id="pencil" aria-pressed="false">✎ Pencil</button>
+      <button id="undoInk" disabled>Undo</button>
+      <button id="clearInk" disabled>Clear</button>
       <span id="markHint" role="status"></span>
     </div>
-    <dialog id="noteEditor" aria-labelledby="noteLabel">
-      <form>
-        <label id="noteLabel" for="noteText">Page note</label>
-        <textarea id="noteText" rows="5" required autofocus></textarea>
-        <button type="submit">Save</button>
-        <button type="button" id="noteCancel">Cancel</button>
-        <button type="button" id="noteDelete">Delete</button>
-      </form>
-    </dialog>
     <div id="manualViewer" class="manual-viewer" role="document" aria-label="Manual PDF pages"></div>
   </div>
   <div id="photoModal" class="photo-modal hidden">
