@@ -19,17 +19,56 @@ def references(text):
     return ids
 
 
+numbers = "zero one two three four five six seven eight nine ten eleven twelve".split()
+prefix = re.compile(r'(?<![\w./-])([1-9]\d{0,2})\s*[X×]\s*$', re.I)
+suffix = re.compile(r'^[ \t,]+([1-9]\d{0,2})\s*[X×](?![\w./-])', re.I)
+written = re.compile(r'\b(' + '|'.join(numbers[1:]) + r')[ \t]+$', re.I)
+
+
+def quantities(text):
+    # Preserve individual callouts. Repeated labels may describe the same assembly.
+    found = {}
+    for match in code.finditer(text):
+        part = match.group()
+        before, after = text[:match.start()], text[match.end():]
+        left = prefix.search(before)
+        right = suffix.match(after)
+        word = written.search(before)
+        if left and right:
+            continue
+        if left:
+            count = int(left[1])
+        elif right:
+            # A multiplier between two identifiers is ambiguous.
+            tail = after[right.end():].split("\n")[0]
+            if code.search(tail):
+                continue
+            count = int(right[1])
+        elif word:
+            count = numbers.index(word[1].lower())
+        else:
+            continue
+        if part in references(text):
+            found.setdefault(part, []).append(count)
+    return found
+
+
 def collect(page):
     steps = {}
     all_parts = []
+    counts, step_counts = {}, {}
     for block in page.get_text("blocks"):
         text = block[4].replace("‑", "-").replace("–", "-")
         all_parts.extend(references(text))
+        for part, values in quantities(text).items():
+            counts.setdefault(part, []).extend(values)
         # Only assign a reference if it appears in the step's own text block.
         segments = step.split(text)
         for number, body in zip(segments[1::2], segments[2::2]):
             steps.setdefault(number, []).extend(references(body))
-    return {"parts": list(dict.fromkeys(all_parts)),
+            for part, values in quantities(body).items():
+                step_counts.setdefault(number, {}).setdefault(part, []).extend(values)
+    return {"counts": counts, "stepCounts": step_counts, "parts": list(dict.fromkeys(all_parts)),
             "steps": {k: list(dict.fromkeys(v)) for k, v in steps.items()}}
 
 

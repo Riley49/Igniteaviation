@@ -53,7 +53,23 @@
       link.textContent = part;
       const output = document.createElement("span");
       output.textContent = "Looking up bags…";
-      row.append(link, output);
+      const reference = document.createElement("div");
+      reference.className = "part-ref";
+      const quantity = document.createElement("div");
+      quantity.className = "quantity";
+      const stepCounts = sheet.stepCounts?.[stepSelect.value]?.[part];
+      const counts = stepCounts || sheet.counts?.[part] || [];
+      const scope = stepSelect.value && !stepCounts ? "Page callout" : "Qty required";
+      if (counts.length === 1) {
+        quantity.textContent = scope + " · " + counts[0];
+      } else if (counts.length > 1) {
+        quantity.textContent = (stepCounts ? "Step" : "Page") + " callouts · " +
+          counts.join(", ") + " (verify total)";
+      } else {
+        quantity.textContent = "Qty · Check PDF";
+      }
+      reference.append(link, quantity);
+      row.append(reference, output);
       list.append(row);
       return {part, output};
     });
