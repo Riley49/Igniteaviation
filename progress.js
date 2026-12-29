@@ -76,19 +76,107 @@ const byId = id => document.getElementById(id);
 const list = byId("workList");
 const dialog = byId("editWork");
 const form = byId("workForm");
-let items = initialWork;
-let editing, removed;
-try {
-  const saved = JSON.parse(localStorage.getItem(key));
-  if (Array.isArray(saved)) items = saved;
-} catch { byId("sync").textContent = "Could not read this browser’s saved list."; }
+const endpoint = "https://human-slot-default-rtdb.firebaseio.com/igniteAviationProgressV1.json";
+const statusLine = byId("sync");
+let items = [], editing, removed, etag, revision = 0;
+let writing = false, reading = false, generation = 0;
+const message = "Shared list · Anyone can edit. Changes are public.";
 
-function save() {
+function controls() {
+  byId("addItem").querySelector("button").disabled = writing || !etag;
+  byId("undoRemove").disabled = writing;
+  list.inert = writing;
+  byId("legacy").inert = writing;
+  form.querySelectorAll("button").forEach(button => button.disabled = writing);
+}
+
+async function refresh() {
+  if (writing || reading || dialog.open || document.hidden) return;
+  reading = true;
+  const version = generation;
   try {
-    localStorage.setItem(key, JSON.stringify(items));
-    byId("sync").textContent = "Saved in this browser only. No team sync.";
-  } catch { byId("sync").textContent = "Storage unavailable. Changes will be lost on reload."; }
-  render();
+    const response = await fetch(endpoint, {
+      headers: {"X-Firebase-ETag":"true"}, cache:"no-store", signal:AbortSignal.timeout(15000)
+    });
+    const snapshot = await response.json();
+    const tag = response.headers.get("ETag");
+    if (!response.ok || !tag || !snapshot?.items) throw new Error();
+    if (version !== generation || dialog.open || writing) return;
+    if (tag !== etag) {
+      items = Object.keys(snapshot.items).filter(k => /^\d{2}$/.test(k)).sort()
+        .map(k => snapshot.items[k]);
+      revision = snapshot.revision;
+      etag = tag;
+      render();
+      showCopies();
+    }
+    statusLine.textContent = message;
+  } catch {
+    if (version === generation) statusLine.textContent = "Cannot refresh. Check your connection. Retrying…";
+  } finally {
+    reading = false;
+    controls();
+  }
+}
+
+async function save(next, success) {
+  if (!etag || writing) return;
+  const output = dialog.open ? byId("saveInfo") : statusLine;
+  if (next.length > 100) {
+    output.textContent = "List is full. Remove an item first.";
+    return;
+  }
+  writing = true;
+  generation++;
+  controls();
+  output.textContent = "Saving…";
+  const records = {empty:true};
+  next.forEach((item, i) => records[String(i).padStart(2,"0")] = item);
+  try {
+    const response = await fetch(endpoint, {
+      method:"PUT", headers:{"Content-Type":"application/json", "if-match":etag},
+      body:JSON.stringify({revision:revision+1, items:records}),
+      signal:AbortSignal.timeout(20000)
+    });
+    if (response.status === 412 || response.status === 403) {
+      output.textContent = dialog.open
+        ? "List changed. Copy your edits, cancel and reopen the item to retry."
+        : "List changed. Refresh and retry.";
+      return;
+    }
+    if (!response.ok) throw new Error();
+    items = next;
+    revision++;
+    etag = response.headers.get("ETag");
+    success();
+    render();
+    showCopies();
+    statusLine.textContent = "Saved for everyone.";
+  } catch {
+    output.textContent = "Save unconfirmed. Check the shared list before retrying.";
+  } finally {
+    writing = false;
+    controls();
+    if (!dialog.open) refresh();
+  }
+}
+
+function showCopies() {
+  let old;
+  try { old = JSON.parse(localStorage.getItem(key)); } catch { return; }
+  if (!Array.isArray(old)) return;
+  const copies = byId("copies");
+  copies.replaceChildren();
+  const same = (a,b) => ["section","component","status","pages","notes","materials"].every(k => a[k] === b[k]);
+  old.filter(item => item && ![...initialWork,...items].some(row => same(row,item))).forEach(item => {
+    const row = node("article", "", "card");
+    row.append(node("strong",item.component), node("p",[item.status,item.pages,item.materials,item.notes].filter(Boolean).join(" · ")));
+    const add = node("button", "Add shared copy");
+    add.onclick = () => save([item,...items], () => { if (removed) removed.index++; });
+    row.append(add);
+    copies.append(row);
+  });
+  byId("legacy").hidden = !copies.childElementCount;
 }
 
 function node(tag, text, className = "") {
@@ -99,6 +187,7 @@ function node(tag, text, className = "") {
 }
 
 function edit(item) {
+  byId("saveInfo").textContent = "";
   editing = item;
   for (const field of form.querySelectorAll("[name]")) field.value = item[field.name] || "";
   dialog.showModal();
@@ -129,9 +218,7 @@ function render() {
     change.onclick = () => edit(item);
     const remove = node("button", "Remove", "remove");
     remove.onclick = () => {
-      removed = {item,index};
-      items.splice(index,1);
-      save();
+      save(items.filter((_, i) => i !== index), () => { removed = {item,index}; });
     };
     actions.append(change,remove);
     article.append(actions);
@@ -140,27 +227,34 @@ function render() {
 }
 
 byId("undoRemove").onclick = () => {
-  items.splice(removed.index,0,removed.item);
-  removed = null;
-  save();
+  const next = items.slice();
+  next.splice(removed.index,0,removed.item);
+  save(next, () => { removed = null; });
 };
 byId("addItem").onsubmit = event => {
   event.preventDefault();
   const input = byId("newItem");
-  if (!input.value.trim()) return;
-  if (removed) removed.index++;
-  items.unshift({component:input.value.trim(),status:"Pending Start"});
-  input.value = "";
-  save();
+  const component = input.value.trim();
+  if (!component) return;
+  save([{component,status:"Pending Start"},...items], () => {
+    if (removed) removed.index++;
+    if (input.value.trim() === component) input.value = "";
+  });
 };
 form.onsubmit = event => {
   event.preventDefault();
   if (!form.elements.component.value.trim()) return;
-  for (const [field,value] of new FormData(form)) editing[field] = value.trim();
-  const page = editing.pages.match(/^pages?\s+(\d+)/i);
-  if (editing.section && page) editing.page = Number(page[1]);
-  dialog.close();
-  save();
+  const updated = {...editing};
+  for (const [field,value] of new FormData(form)) updated[field] = value.trim();
+  const page = updated.pages.match(/^pages?\s+(\d+)/i);
+  if (updated.section && page) updated.page = Number(page[1]);
+  save(items.map(item => item === editing ? updated : item), () => dialog.close());
 };
 byId("cancel").onclick = () => dialog.close();
-render();
+dialog.oncancel = event => { if (writing) event.preventDefault(); };
+dialog.onclose = refresh;
+document.addEventListener("visibilitychange", refresh);
+window.addEventListener("focus", refresh);
+setInterval(refresh, 15000);
+controls();
+refresh();

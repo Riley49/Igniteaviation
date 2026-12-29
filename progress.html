@@ -34,9 +34,14 @@
       <button class="primary">+ Add</button>
     </form>
     <div class="progress-tools">
-      <p id="sync" role="status">Saved on this device only.</p>
+      <p id="sync" role="status">Connecting to the shared list…</p>
       <button id="undoRemove" hidden>Undo remove</button>
     </div>
+    <details id="legacy" hidden>
+      <summary>Review old device edits</summary>
+      <p>These changes were saved in this browser before sharing. Adding a copy keeps the current shared items.</p>
+      <div id="copies"></div>
+    </details>
     <section id="workList" aria-label="Build items"></section>
     <p>Project notes are for reference. Verify materials and work against the current plans.</p>
   </main>
@@ -48,6 +53,7 @@
       <label>Pages / steps<input name="pages" maxlength="180"></label>
       <label>Materials / tooling<input name="materials" maxlength="400"></label>
       <label>Notes<textarea name="notes" rows="4" maxlength="4000"></textarea></label>
+      <p id="saveInfo" role="alert"></p>
       <div class="progress-tools">
         <button type="button" id="cancel">Cancel</button>
         <button class="primary">Save changes</button>

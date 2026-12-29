@@ -266,10 +266,35 @@ details[open] { border-color:var(--accent); }
 .dark .markup-bar button:not(#showParts) {
   background:var(--soft); color:var(--text); border-color:#61748e;
 }
-.dark .markup-bar button[aria-pressed="true"] { background:#1264ae; }
 .dark .markup-bar #pencil[aria-pressed="true"] { background:#1264ae; color:white; }
 .dark .preview-link,.dark .preview-link:visited { color:#acd5ff; }
 .dark .manual-zoom-level { color:white; }
 .dark #results td::before { color:var(--muted); }
 #partsList .part-ref { flex:1 1 160px; overflow-wrap:anywhere; }
 #partsList .quantity { font-size:13px; font-weight:650; margin-top:4px; color:var(--muted); }
+
+/* Keep landscape tablets edge to edge, including iPad Pro and split view. */
+@media (orientation:landscape) and (min-width:900px) and (max-width:1440px) {
+  .progress .wrap {
+    max-width:none; margin:18px 0;
+    padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));
+  }
+  .progress .heading { padding:24px 30px; margin-bottom:16px; background-size:auto 145px,cover,cover; }
+  .progress .heading h1 { font-size:38px; margin:6px 0; }
+  .progress #counts { margin:0; }
+  .progress #workList { grid-template-columns:1fr; gap:10px; }
+  .progress #workList article {
+    display:grid; grid-template-columns:minmax(180px,1fr) minmax(0,2fr) auto;
+    gap:4px 22px; align-content:center; padding:16px 20px;
+  }
+  .progress #workList .work-head,.progress #workList h2,.progress #workList small { grid-column:1; margin:0; }
+  .progress #workList p { grid-column:2; margin:0; }
+  .progress #workList p:first-of-type { grid-row:1 / span 2; }
+  .progress #workList p:nth-of-type(2) { grid-row:3; }
+  .progress #workList .progress-tools { grid-column:3; grid-row:1 / span 3; align-self:center; margin:0; padding:0; }
+  .progress #workList a { padding-right:8px; }
+}
+.progress button:disabled { opacity:.6; cursor:wait; }
+#legacy { margin-bottom:16px; padding:12px; }
+#legacy summary { cursor:pointer; font-weight:650; }
+#copies article { padding:12px; overflow-wrap:anywhere; }
